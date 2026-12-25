@@ -1,0 +1,199 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ink Focus</title>
+<meta name="claude:search" content="Ink Focus is a Stroop test focus game. A color word appears in a different ink color and you say the ink color aloud, or tap it. It has speed levels, scores each round and tracks progress over time.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one narrow column; setup, play stage, results swap in place */
+:root{--bg:#eef0f4;--card:#fff;--fg:#161b2b;--mute:#5a6277;--line:#cfd4e0;--accent:#2b3a67;--on:#fff;--stage:#10131c;--good:#1c7c45;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0f17;--card:#161b28;--fg:#e8ebf4;--mute:#9aa3bb;--line:#2e3548;--accent:#b9c6ff;--on:#10131c;--stage:#05070c;--good:#62d492;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c0f17;--card:#161b28;--fg:#e8ebf4;--mute:#9aa3bb;--line:#2e3548;--accent:#b9c6ff;--on:#10131c;--stage:#05070c;--good:#62d492;--bad:#ff8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif}
+main{max-width:600px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;line-height:1.2}
+h1{font-size:2rem}h2{font-size:1.15rem}p{margin:0}.mute{color:var(--mute);font-size:.9rem}
+section{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 1rem Inter,system-ui,sans-serif;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button[aria-pressed="true"],button.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row>button{flex:1 1 90px}
+#stage{background:var(--stage);border-radius:14px;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#c9cfe0;text-align:center;padding:12px}
+#word{font:700 clamp(3.2rem,17vw,6rem)/1 'Space Grotesk',system-ui,sans-serif}
+#bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}#fill{height:100%;background:var(--accent);width:100%}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#pads button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:.85rem}
+.dot{width:26px;height:26px;border-radius:50%;border:1px solid #777}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font:700 1.7rem 'Space Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+ul{margin:0;padding-left:20px}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+svg{width:100%;height:auto}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<main>
+<section id="setup">
+ <h1>Ink Focus</h1>
+ <p>Say the <strong>color of the letters</strong>, not the word. If <span style="color:#d93025;font-weight:700">GREEN</span> appears like this, say “red”.</p>
+ <div class="panel"><h2>Speed</h2><div class="row" id="levels"></div><p class="mute" id="levelNote"></p></div>
+ <div class="panel"><h2>Answer by</h2>
+  <div class="row"><button id="mVoice" aria-pressed="true">Voice</button><button id="mTap" aria-pressed="false">Tap</button></div>
+  <p class="mute" id="micNote">Voice needs Chrome or Edge in a browser. Your browser's speech service turns the audio into text.</p>
+  <div class="row"><button id="micTest">Test microphone</button></div>
+ </div>
+ <button class="primary" id="start">Start 30 words</button>
+ <div class="panel" id="histBox"><h2>Your progress</h2><div id="hist"></div></div>
+</section>
+<section id="play" hidden>
+ <p class="mute" id="count" aria-live="polite"></p>
+ <div id="stage"><div id="word"></div><div id="heard"></div></div>
+ <div id="bar"><div id="fill"></div></div>
+ <div id="pads"></div>
+ <button id="stop">Stop round</button>
+</section>
+<section id="results" hidden>
+ <h2 id="resTitle">Round results</h2>
+ <div class="panel stats" id="stats"></div>
+ <div class="panel"><h2>What to work on</h2><ul id="advice"></ul></div>
+ <div class="panel"><h2>Word by word</h2><div class="table"><table id="detail"></table></div></div>
+ <button class="primary" id="again">Play again</button><button id="home">Back to start</button>
+</section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const C={red:'#ff4d4d',blue:'#4c8dff',green:'#2fc765',yellow:'#ffe14a',pink:'#ff72c6',orange:'#ff9a2e',purple:'#a970ff',white:'#ffffff'};
+const names=Object.keys(C);
+const alias={read:'red',rad:'red',blew:'blue',blu:'blue',grain:'green',greene:'green',yello:'yellow',pig:'pink',pinc:'pink',purpose:'purple',purpel:'purple',wight:'white',wide:'white'};
+const LEVELS=[['Easy',4000],['Medium',3000],['Hard',2200],['Expert',1500]];
+const N=30;
+let level=1,mode='voice',game=null,rec=null,listening=false,testing=false,history=[],store=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+LEVELS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>setLevel(i);$('levels').appendChild(b)});
+function setLevel(i){level=i;[...$('levels').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('levelNote').textContent=`Each word stays for ${LEVELS[i][1]/1000} seconds, or until you answer.`;renderHistory()}
+function setMode(m){mode=m;$('mVoice').setAttribute('aria-pressed',m==='voice');$('mTap').setAttribute('aria-pressed',m==='tap');renderHistory()}
+$('mVoice').onclick=()=>setMode('voice');$('mTap').onclick=()=>setMode('tap');
+names.forEach(n=>{const b=document.createElement('button');const d=document.createElement('span');d.className='dot';d.style.background=C[n];b.append(d,n);b.onclick=()=>answer(n);$('pads').appendChild(b)});
+
+/* ---- speech ---- */
+const note=t=>$('micNote').textContent=t;
+function noVoice(msg){setMode('tap');note(msg);if(game&&game.voice){endGame(true)}}
+const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>alias[w]||w).filter(w=>C[w]);
+function listen(){
+ if(!SR){noVoice('This browser cannot do voice. Open this page in Chrome or Edge, or use Tap.');return false}
+ stopListen();listening=true;
+ const r=rec=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;
+ let used={};
+ r.onstart=()=>{used={}};
+ r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){
+   const found=colorsIn(e.results[i][0].transcript);
+   for(let k=used[i]||0;k<found.length;k++){
+     if(testing){note(`Heard “${found[k]}”. The microphone works.`);testing=false;stopListen();return}
+     answer(found[k]);
+   }
+   used[i]=Math.max(used[i]||0,found.length);
+ }};
+ r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){listening=false;noVoice('Voice is unavailable here. Allow the microphone, or open this page in Chrome or Edge. Tap mode works now.')}
+   else if(e.error==='network'){note('Speech service could not be reached. Check your internet connection.')}};
+ r.onend=()=>{if(listening&&rec===r)setTimeout(()=>{if(listening&&rec===r)try{r.start()}catch(_){}},200)};
+ try{r.start();return true}catch(_){noVoice('Voice could not start. Use Tap, or reload and try again.');return false}
+}
+function stopListen(){listening=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(_){}}}
+$('micTest').onclick=()=>{testing=true;if(listen())note('Listening. Say a color, for example “blue”. If asked, allow the microphone.')};
+
+/* ---- game ---- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function show(id){['setup','play','results'].forEach(s=>$(s).hidden=s!==id);scrollTo(0,0)}
+$('start').onclick=begin;$('again').onclick=begin;$('home').onclick=()=>show('setup');$('stop').onclick=()=>endGame(true);
+function begin(){
+ testing=false;stopListen();
+ game={voice:mode==='voice',level,trials:[],cur:null,open:false,timers:[]};
+ show('play');$('pads').hidden=game.voice;
+ if(game.voice&&!listen())return;
+ $('word').textContent='';let s=3;
+ const g=game,tick=()=>{if(game!==g)return;if(s){$('heard').textContent=`Get ready… ${s--}`;g.timers.push(setTimeout(tick,800))}else next()};tick();
+}
+function next(){
+ const g=game;if(!g)return;
+ if(g.trials.length>=N)return endGame(false);
+ const prev=g.cur;let ink,word;
+ do{ink=pick(names)}while(prev&&ink===prev.ink);
+ do{word=pick(names)}while(word===ink);
+ g.cur={ink,word,said:null,ok:false,ms:null,t:performance.now()};g.open=true;
+ $('word').textContent=word.toUpperCase();$('word').style.color=C[ink];$('heard').textContent='';
+ $('count').textContent=`Word ${g.trials.length+1} of ${N} · ${g.trials.filter(t=>t.ok).length} correct`;
+ const f=$('fill');f.style.transition='none';f.style.width='100%';void f.offsetWidth;
+ const dur=LEVELS[g.level][1];f.style.transition=`width ${dur}ms linear`;f.style.width='0%';
+ g.timers.push(g.to=setTimeout(()=>close(null),dur));
+}
+function answer(c){
+ const g=game;if(!g||!g.cur)return;
+ /* speech arrives late: credit an answer meant for the word that just timed out */
+ const last=g.trials[g.trials.length-1];
+ if(g.voice&&g.open&&last&&last.said===null&&c===last.ink&&c!==g.cur.ink&&performance.now()-g.cur.t<900){last.said=c;last.ok=true;last.ms=Math.round(performance.now()-last.t);return}
+ if(g.open)close(c);
+}
+function close(said){
+ const g=game;if(!g||!g.open)return;g.open=false;clearTimeout(g.to);
+ const t=g.cur;t.said=said;t.ok=said===t.ink;if(said)t.ms=Math.round(performance.now()-t.t);g.trials.push(t);
+ $('heard').textContent=said?`${t.ok?'✓':'✗'} you said ${said}`:'Time up';
+ $('fill').style.transition='none';$('word').textContent='';
+ g.timers.push(setTimeout(next,450));
+}
+function summary(tr){
+ const hit=tr.filter(t=>t.ok),timed=hit.filter(t=>t.ms);
+ return{correct:hit.length,total:tr.length,acc:Math.round(100*hit.length/tr.length),ms:timed.length?Math.round(timed.reduce((a,t)=>a+t.ms,0)/timed.length):0};
+}
+function endGame(stopped){
+ const g=game;if(!g)return;game=null;g.timers.forEach(clearTimeout);stopListen();
+ if(!g.trials.length){show('setup');return}
+ const tr=g.trials,s=summary(tr),dur=LEVELS[g.level][1];
+ const prev=history.filter(h=>h.level===g.level&&h.voice===g.voice).slice(-5);
+ show('results');
+ $('resTitle').textContent=`${LEVELS[g.level][0]} · ${g.voice?'voice':'tap'}${stopped?' · stopped early':''}`;
+ $('stats').innerHTML=`<div><b>${s.correct}/${s.total}</b>correct</div><div><b>${s.acc}%</b>accuracy</div><div><b>${s.ms?(s.ms/1000).toFixed(2)+'s':'–'}</b>avg response</div>`;
+ const a=[];
+ if(prev.length){const pa=Math.round(prev.reduce((x,h)=>x+h.acc,0)/prev.length),d=s.acc-pa;
+   a.push(d>2?`Improving: ${d} points above your recent average of ${pa}%.`:d<-2?`Down ${-d} points from your recent average of ${pa}%.`:`Steady: close to your recent average of ${pa}%.`);
+   const pt=prev.filter(h=>h.ms);if(pt.length&&s.ms){const diff=(s.ms-pt.reduce((x,h)=>x+h.ms,0)/pt.length)/1000;if(Math.abs(diff)>=.1)a.push(`You answered ${Math.abs(diff).toFixed(2)}s ${diff<0?'faster':'slower'} than recently.`)}}
+ const read=tr.filter(t=>!t.ok&&t.said===t.word).length,missed=tr.filter(t=>t.said===null).length;
+ if(read)a.push(`${read} time(s) you said the word instead of the color. Look at the shape as a blob of color before you speak.`);
+ if(missed)a.push(`${missed} word(s) got no answer. ${missed>s.total/4?'Try a slower level until this drops.':'Answer on your first instinct.'}`);
+ const by={};tr.filter(t=>!t.ok).forEach(t=>by[t.ink]=(by[t.ink]||0)+1);
+ const worst=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];if(worst&&worst[1]>1)a.push(`Hardest ink color: ${worst[0]} (${worst[1]} misses).`);
+ if(tr.length>=20){const h=Math.floor(tr.length/2),d=summary(tr.slice(h)).acc-summary(tr.slice(0,h)).acc;
+   if(d<=-10)a.push(`Your focus dipped: the second half was ${-d} points weaker.`);else if(d>=10)a.push(`You warmed up: the second half was ${d} points stronger.`)}
+ if(s.acc>=90&&g.level<3&&!stopped)a.push(`Strong round. Move up to ${LEVELS[g.level+1][0]}.`);
+ if(!a.length)a.push('No clear weak spot this round. Keep practising.');
+ $('advice').replaceChildren(...a.map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
+ $('detail').innerHTML='<tr><th>#</th><th>Word</th><th>Ink</th><th>You</th><th>Time</th></tr>'+tr.map((t,i)=>`<tr><td>${i+1}</td><td>${t.word}</td><td>${t.ink}</td><td style="color:var(--${t.ok?'good':'bad'})">${t.ok?'✓':'✗'} ${t.said||'none'}</td><td>${t.ms?(t.ms/1000).toFixed(2)+'s':'–'}</td></tr>`).join('');
+ if(!stopped&&!(g.voice&&tr.every(t=>t.said===null)))save({at:Date.now(),level:g.level,voice:g.voice,acc:s.acc,ms:s.ms,correct:s.correct,total:s.total});
+}
+
+/* ---- history ---- */
+function local(){try{return JSON.parse(localStorage.getItem('inkfocus'))||[]}catch(_){return[]}}
+function merge(list){const m=new Map();[...history,...list].forEach(h=>{if(h&&typeof h.at==='number')m.set(h.at,h)});history=[...m.values()].sort((a,b)=>a.at-b.at).slice(-200);try{localStorage.setItem('inkfocus',JSON.stringify(history))}catch(_){}renderHistory()}
+function save(h){merge([h]);if(store)store.doc(String(h.at)).set(h).catch(()=>{})}
+function renderHistory(){
+ const l=history.filter(h=>h.level===level&&h.voice===(mode==='voice')),box=$('hist');
+ if(!l.length){box.innerHTML='<p class="mute">Finish a round at this speed and your accuracy trend shows here.</p>';return}
+ const r=l.slice(-15),x=i=>r.length<2?200:40+i*345/(r.length-1),y=v=>110-Number(v);
+ box.innerHTML=`<p class="mute">Accuracy, last ${r.length} round(s) · best ${Math.max(...l.map(h=>Number(h.acc)))}%</p><svg viewBox="0 0 400 120" role="img" aria-label="Accuracy trend">${[0,50,100].map(v=>`<line x1="34" x2="392" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="30" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}%</text>`).join('')}<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${r.map((h,i)=>x(i)+','+y(h.acc)).join(' ')}"/>${r.map((h,i)=>`<circle cx="${x(i)}" cy="${y(h.acc)}" r="3.5" fill="var(--accent)"/>`).join('')}</svg>`;
+}
+setLevel(1);merge(local());
+if(!SR){setMode('tap');note('This view cannot do voice. Open the page in Chrome or Edge to speak your answers.')}
+(async()=>{try{
+ if(!window.claude)return;
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+ const id=user&&await user.id();if(!db||!id)return;
+ store=db.collection('data/users/'+id);
+ const snap=await store.get();const remote=snap.docs.map(d=>d.data());
+ const had=new Set(remote.map(h=>h.at));const mine=history.filter(h=>!had.has(h.at));
+ merge(remote);for(const h of mine)await store.doc(String(h.at)).set(h);
+}catch(_){}})();
+})();
+</script>
+
+</body></html>
