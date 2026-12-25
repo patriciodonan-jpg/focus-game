@@ -1,199 +1,327 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Ink Focus</title>
-<meta name="claude:search" content="Ink Focus is a Stroop test focus game. A color word appears in a different ink color and you say the ink color aloud, or tap it. It has speed levels, scores each round and tracks progress over time.">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TrueHue</title>
+<meta name="claude:search" content="A voice-only Stroop focus game. A color word appears in a different ink color and you say the ink color aloud. Three speeds, progress tracking, a player profile and four visual styles.">
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=Sora:wght@400;600;700&family=Fredoka:wght@400;600;700&family=Fraunces:wght@500;700&family=Figtree:wght@400;600&display=swap">
 <style>
-/* Layout: one narrow column; setup, play stage, results swap in place */
-:root{--bg:#eef0f4;--card:#fff;--fg:#161b2b;--mute:#5a6277;--line:#cfd4e0;--accent:#2b3a67;--on:#fff;--stage:#10131c;--good:#1c7c45;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c0f17;--card:#161b28;--fg:#e8ebf4;--mute:#9aa3bb;--line:#2e3548;--accent:#b9c6ff;--on:#10131c;--stage:#05070c;--good:#62d492;--bad:#ff8a80;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0c0f17;--card:#161b28;--fg:#e8ebf4;--mute:#9aa3bb;--line:#2e3548;--accent:#b9c6ff;--on:#10131c;--stage:#05070c;--good:#62d492;--bad:#ff8a80;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:16px/1.5 Inter,system-ui,sans-serif}
-main{max-width:600px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
-h1,h2{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;line-height:1.2}
-h1{font-size:2rem}h2{font-size:1.15rem}p{margin:0}.mute{color:var(--mute);font-size:.9rem}
-section{display:flex;flex-direction:column;gap:14px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button{font:600 1rem Inter,system-ui,sans-serif;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
-button[aria-pressed="true"],button.primary{background:var(--accent);color:var(--on);border-color:var(--accent)}
-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row>button{flex:1 1 90px}
-#stage{background:var(--stage);border-radius:14px;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#c9cfe0;text-align:center;padding:12px}
-#word{font:700 clamp(3.2rem,17vw,6rem)/1 'Space Grotesk',system-ui,sans-serif}
-#bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}#fill{height:100%;background:var(--accent);width:100%}
-#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#pads button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 2px;font-size:.85rem}
-.dot{width:26px;height:26px;border-radius:50%;border:1px solid #777}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stats b{display:block;font:700 1.7rem 'Space Grotesk',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-ul{margin:0;padding-left:20px}
-.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
-td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
-svg{width:100%;height:auto}
+/* Layout: phone-app column with bottom tab bar; four deliberate styles switched by data-style */
+:root{--bg:#f4f6fb;--card:#fff;--fg:#14182b;--mute:#667089;--line:#e6e9f2;--accent:#4f46e5;--accent2:#7c6cff;--on:#fff;--stage:#fff;--rad:22px;--shadow:0 10px 30px rgba(31,41,90,.08);--font:'Plus Jakarta Sans',system-ui,sans-serif;--head:'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light}
+[data-style="midnight"]{--bg:#0b0d12;--card:#141821;--fg:#f3efe6;--mute:#9a9ea9;--line:#252a36;--accent:#d9b56b;--accent2:#f0d9a4;--on:#17130a;--stage:#141821;--rad:14px;--shadow:0 14px 40px rgba(0,0,0,.45);--font:'Sora',system-ui,sans-serif;--head:'Sora',system-ui,sans-serif;color-scheme:dark}
+[data-style="pop"]{--bg:#fff;--card:#fff;--fg:#17132b;--mute:#5d5874;--line:#17132b;--accent:#ff5c39;--accent2:#ff5c39;--on:#17132b;--stage:#fff;--rad:18px;--shadow:5px 5px 0 #17132b;--font:'Fredoka',system-ui,sans-serif;--head:'Fredoka',system-ui,sans-serif}
+[data-style="calm"]{--bg:#fff;--card:#fff;--fg:#173029;--mute:#64776f;--line:#dbe7e1;--accent:#17614c;--accent2:#17614c;--on:#fff;--stage:#f4f9f6;--rad:6px;--shadow:none;--font:'Figtree',system-ui,sans-serif;--head:'Fraunces',Georgia,serif}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);min-height:100vh}
+main{max-width:480px;margin:0 auto;padding-block:18px 110px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.2}h1{font-size:1.9rem}h2{font-size:1.05rem}
+p{margin:0}.mute{color:var(--mute);font-size:.88rem}
+.view{display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font:700 1.1rem var(--head)}.brand svg{width:30px;height:30px}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;border:0;flex:none;font-size:1.1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+[data-style="pop"] .card,[data-style="pop"] .opt{border-width:2px}
+.hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on);border:0}
+[data-style="midnight"] .hero{background:var(--card);color:var(--fg);border:1px solid var(--accent)}
+[data-style="pop"] .hero{background:#ffd43b;color:#17132b;border:2px solid #17132b}
+[data-style="calm"] .hero{background:var(--stage);color:var(--fg);border:1px solid var(--line)}
+.demo{font:800 2.8rem var(--head);text-align:center;background:#fff;border-radius:12px;padding:8px;color:#e5322d}
+button{font:600 1rem var(--font);cursor:pointer;color:var(--fg)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{padding:15px;border-radius:var(--rad);border:1px solid var(--line);background:var(--card)}
+.primary{background:var(--accent);color:var(--on);border-color:var(--accent);box-shadow:var(--shadow);font-size:1.1rem}
+[data-style="pop"] .primary,[data-style="pop"] .btn{border:2px solid #17132b;box-shadow:var(--shadow)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 6px;text-align:center}
+.opt b{display:block;font:700 1.5rem var(--head)}.opt small{color:var(--mute)}
+[aria-pressed="true"].opt{background:var(--accent);color:var(--on);border-color:var(--accent)}[aria-pressed="true"].opt small{color:var(--on)}
+[data-style="calm"] .levels{grid-template-columns:1fr}[data-style="calm"] .opt{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}[data-style="calm"] .opt b{font-size:1.2rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:120px;background:none;border:0;color:var(--mute);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:12px}
+nav button[aria-current="page"]{color:var(--accent)}
+[data-style="pop"] nav button[aria-current="page"]{background:#ffd43b;color:#17132b}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mic{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mute)}
+.mic i{width:10px;height:10px;border-radius:50%;background:#aaa}.mic.on i{background:#17a85a;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.mic.on i{animation:none}}
+#stage{background:var(--stage);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--shadow);height:min(52vh,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;text-align:center}
+[data-style="midnight"] #stage{background:radial-gradient(circle,#222838,#11141b)}
+#word{font:800 clamp(3.4rem,17vw,5.6rem)/1 var(--head);min-height:1em}
+[data-style="pop"] #word{-webkit-text-stroke:2px #17132b;paint-order:stroke fill}
+#feedback{font-weight:600;min-height:1.5em}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}[data-style="pop"] .bar{background:#eee}
+#fill{height:100%;background:var(--accent);width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 6px;text-align:center;font-size:.78rem;color:var(--mute)}
+.stat b{display:block;color:var(--fg);font:700 1.45rem var(--head);font-variant-numeric:tabular-nums}
+.ring{width:170px;height:170px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)}
+.ring div{width:140px;height:140px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:700 2.4rem var(--head)}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.85rem}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+svg.chart{width:100%;height:auto}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sw{border:2px solid #d5d8e0;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:7px;text-align:left}
+.sw[aria-pressed="true"]{border-color:var(--accent);outline:3px solid var(--accent)}
+.sw span{display:block;height:9px;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+input{font:400 1rem var(--font);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.dots{display:flex;gap:10px;flex-wrap:wrap}.dots button{width:36px;height:36px;border-radius:50%;border:3px solid var(--card)}.dots button[aria-pressed="true"]{outline:3px solid var(--fg)}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+</head>
+<body>
 <main>
-<section id="setup">
- <h1>Ink Focus</h1>
- <p>Say the <strong>color of the letters</strong>, not the word. If <span style="color:#d93025;font-weight:700">GREEN</span> appears like this, say “red”.</p>
- <div class="panel"><h2>Speed</h2><div class="row" id="levels"></div><p class="mute" id="levelNote"></p></div>
- <div class="panel"><h2>Answer by</h2>
-  <div class="row"><button id="mVoice" aria-pressed="true">Voice</button><button id="mTap" aria-pressed="false">Tap</button></div>
-  <p class="mute" id="micNote">Voice needs Chrome or Edge in a browser. Your browser's speech service turns the audio into text.</p>
-  <div class="row"><button id="micTest">Test microphone</button></div>
+<section class="view" id="home">
+ <div class="top"><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171a2e"/><circle cx="25" cy="26" r="13" fill="#ff4d5e"/><circle cx="40" cy="26" r="13" fill="#3d8bff" opacity=".85"/><circle cx="32" cy="39" r="13" fill="#ffc531" opacity=".85"/></svg><span class="appname"></span></div><button class="av" id="avTop" aria-label="Open profile"></button></div>
+ <div><h1 id="hello"></h1><p class="mute">Say the color of the letters, not the word.</p></div>
+ <div class="card hero"><div class="demo" aria-label="Example: the word GREEN in red letters">GREEN</div><p style="text-align:center">You say <strong>“red”</strong></p></div>
+ <h2>Choose your speed</h2>
+ <div class="levels" id="levels"></div>
+ <button class="btn primary" id="start">Start round</button>
+ <div class="card"><div class="top"><span class="mic" id="micHome"><i></i><span>Microphone off</span></span><button class="chip" id="micTest">Test mic</button></div><p class="mute" id="micNote">Use Chrome or Edge with an internet connection.</p></div>
+</section>
+
+<section class="view" id="play" hidden>
+ <div class="top"><span class="mic" id="micPlay"><i></i><span>Connecting</span></span><button class="chip" id="stop">End round</button></div>
+ <p class="mute" id="count"></p>
+ <div id="stage"><div id="word"></div><div id="feedback" aria-live="polite"></div></div>
+ <div class="bar"><div id="fill"></div></div>
+ <p class="mute" id="heard" style="text-align:center"></p>
+</section>
+
+<section class="view" id="results" hidden>
+ <h1 id="resTitle"></h1>
+ <div class="card"><div class="ring" id="ring"><div></div></div><p class="mute" id="resSub" style="text-align:center"></p></div>
+ <div class="stats" id="stats"></div>
+ <div class="card"><h2>Coach notes</h2><ul id="advice"></ul></div>
+ <details class="card"><summary>Word by word</summary><div class="table"><table id="detail"></table></div></details>
+ <button class="btn primary" id="again">Play again</button><button class="btn" id="done">Done</button>
+</section>
+
+<section class="view" id="progress" hidden>
+ <h1>Progress</h1>
+ <div class="stats" id="totals"></div>
+ <div class="chips" id="progLevels"></div>
+ <div class="card" id="chartBox"></div>
+</section>
+
+<section class="view" id="style" hidden>
+ <h1>Pick your look</h1>
+ <p class="mute">Each style changes colors, fonts, shapes and layout. Tap one, then look around.</p>
+ <div class="styles" id="styles"></div>
+ <h2>Try a name</h2>
+ <div class="chips" id="names"></div>
+</section>
+
+<section class="view" id="profile" hidden>
+ <h1>Your profile</h1>
+ <div class="card" style="align-items:center"><div class="av" id="avBig" style="width:88px;height:88px;font-size:2.2rem"></div><p class="mute" id="since"></p></div>
+ <div class="card">
+  <label for="pname">Your name</label><input id="pname" maxlength="24" placeholder="Type your name" autocomplete="off">
+  <span>Avatar color</span><div class="dots" id="avColors"></div>
+  <span>Daily goal</span><div class="chips" id="goals"></div>
+  <p class="mute" id="goalNote"></p>
  </div>
- <button class="primary" id="start">Start 30 words</button>
- <div class="panel" id="histBox"><h2>Your progress</h2><div id="hist"></div></div>
-</section>
-<section id="play" hidden>
- <p class="mute" id="count" aria-live="polite"></p>
- <div id="stage"><div id="word"></div><div id="heard"></div></div>
- <div id="bar"><div id="fill"></div></div>
- <div id="pads"></div>
- <button id="stop">Stop round</button>
-</section>
-<section id="results" hidden>
- <h2 id="resTitle">Round results</h2>
- <div class="panel stats" id="stats"></div>
- <div class="panel"><h2>What to work on</h2><ul id="advice"></ul></div>
- <div class="panel"><h2>Word by word</h2><div class="table"><table id="detail"></table></div></div>
- <button class="primary" id="again">Play again</button><button id="home">Back to start</button>
 </section>
 </main>
+<nav id="nav" aria-label="Main">
+ <button data-go="home"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Play</button>
+ <button data-go="progress"><svg viewBox="0 0 24 24"><path d="M4 20V11M12 20V4M20 20v-6"/></svg>Progress</button>
+ <button data-go="style"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Style</button>
+ <button data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg>Profile</button>
+</nav>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const C={red:'#ff4d4d',blue:'#4c8dff',green:'#2fc765',yellow:'#ffe14a',pink:'#ff72c6',orange:'#ff9a2e',purple:'#a970ff',white:'#ffffff'};
-const names=Object.keys(C);
-const alias={read:'red',rad:'red',blew:'blue',blu:'blue',grain:'green',greene:'green',yello:'yellow',pig:'pink',pinc:'pink',purpose:'purple',purpel:'purple',wight:'white',wide:'white'};
-const LEVELS=[['Easy',4000],['Medium',3000],['Hard',2200],['Expert',1500]];
-const N=30;
-let level=1,mode='voice',game=null,rec=null,listening=false,testing=false,history=[],store=null;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const el=(tag,props,parent)=>{const n=Object.assign(document.createElement(tag),props);if(parent)parent.appendChild(n);return n};
+const C={red:'#e5322d',blue:'#1f6fe5',green:'#17a04e',yellow:'#e9b100',pink:'#f0509f',orange:'#f56a0a',purple:'#8b42f5',brown:'#8d5a32'};
+const COLORS=Object.keys(C);
+/* common mishearings of short color words */
+const ALIAS={read:'red',rad:'red',redd:'red',bread:'red',rent:'red',blew:'blue',blu:'blue',bloom:'blue',boo:'blue',grain:'green',greene:'green',grin:'green',cream:'green',yellow:'yellow',yello:'yellow',hello:'yellow',pig:'pink',ping:'pink',pick:'pink',pinc:'pink',purpose:'purple',people:'purple',purpel:'purple',oranges:'orange',browne:'brown',round:'brown',bron:'brown'};
+const LEVELS=[['Easy',3000],['Medium',2000],['Hard',1000]];
+const ROUND=30,LATE=1600;
+const STYLES=[['daylight','Daylight','White, soft cards, violet',['#f4f6fb','#4f46e5','#14182b']],['midnight','Midnight','Dark, gold, premium',['#0b0d12','#d9b56b','#f3efe6']],['pop','Pop','Bold and playful',['#ffffff','#ff5c39','#ffd43b']],['calm','Calm','Quiet, green, elegant',['#f4f9f6','#17614c','#173029']]];
+const NAMES=['TrueHue','Huewise','Chroma','Inklash','SayHue','Mindtint'];
+const AV=['#4f46e5','#e5322d','#17a04e','#f56a0a','#f0509f','#171a2e'];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let P=Object.assign({name:'',av:AV[0],goal:3,style:'daylight',app:NAMES[0],level:0,since:Date.now()},load('hue-profile',{}));
+if(!STYLES.some(s=>s[0]===P.style))P.style='daylight';
+let history=[],store=null,game=null,viewLevel=P.level,saveT;
 
-LEVELS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>setLevel(i);$('levels').appendChild(b)});
-function setLevel(i){level=i;[...$('levels').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('levelNote').textContent=`Each word stays for ${LEVELS[i][1]/1000} seconds, or until you answer.`;renderHistory()}
-function setMode(m){mode=m;$('mVoice').setAttribute('aria-pressed',m==='voice');$('mTap').setAttribute('aria-pressed',m==='tap');renderHistory()}
-$('mVoice').onclick=()=>setMode('voice');$('mTap').onclick=()=>setMode('tap');
-names.forEach(n=>{const b=document.createElement('button');const d=document.createElement('span');d.className='dot';d.style.background=C[n];b.append(d,n);b.onclick=()=>answer(n);$('pads').appendChild(b)});
+function saveProfile(){keep('hue-profile',P);clearTimeout(saveT);saveT=setTimeout(()=>store&&store.doc('profile').set({profile:P}).catch(()=>{}),800)}
+function show(id){['home','play','results','progress','style','profile'].forEach(v=>$(v).hidden=v!==id);$('nav').hidden=id==='play';
+ [...$('nav').children].forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));render();scrollTo(0,0)}
+[...$('nav').children].forEach(b=>b.onclick=()=>show(b.dataset.go));
+$('avTop').onclick=()=>show('profile');$('done').onclick=()=>show('home');
 
-/* ---- speech ---- */
-const note=t=>$('micNote').textContent=t;
-function noVoice(msg){setMode('tap');note(msg);if(game&&game.voice){endGame(true)}}
-const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>alias[w]||w).filter(w=>C[w]);
-function listen(){
- if(!SR){noVoice('This browser cannot do voice. Open this page in Chrome or Edge, or use Tap.');return false}
- stopListen();listening=true;
- const r=rec=new SR();r.lang='en-US';r.continuous=true;r.interimResults=true;
- let used={};
- r.onstart=()=>{used={}};
- r.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){
-   const found=colorsIn(e.results[i][0].transcript);
-   for(let k=used[i]||0;k<found.length;k++){
-     if(testing){note(`Heard “${found[k]}”. The microphone works.`);testing=false;stopListen();return}
-     answer(found[k]);
-   }
-   used[i]=Math.max(used[i]||0,found.length);
- }};
- r.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){listening=false;noVoice('Voice is unavailable here. Allow the microphone, or open this page in Chrome or Edge. Tap mode works now.')}
-   else if(e.error==='network'){note('Speech service could not be reached. Check your internet connection.')}};
- r.onend=()=>{if(listening&&rec===r)setTimeout(()=>{if(listening&&rec===r)try{r.start()}catch(_){}},200)};
- try{r.start();return true}catch(_){noVoice('Voice could not start. Use Tap, or reload and try again.');return false}
+const day=t=>new Date(t).toDateString();
+function streak(){const d=new Set(history.map(h=>day(h.at)));let n=0,t=new Date();if(!d.has(day(t)))t.setDate(t.getDate()-1);while(d.has(day(t))){n++;t.setDate(t.getDate()-1)}return n}
+function stats(box,list){box.replaceChildren(...list.map(([v,l])=>{const d=el('div',{className:'stat'});el('b',{textContent:v},d);d.append(l);return d}))}
+function choices(box,items,isOn,onPick,build){box.replaceChildren();items.forEach((it,i)=>{const b=el('button',{type:'button'},box);build(b,it,i);b.setAttribute('aria-pressed',isOn(it,i));b.onclick=()=>onPick(it,i)})}
+function render(){
+ document.documentElement.dataset.style=P.style;
+ document.querySelector('meta[name="theme-color"]').content=P.style==='midnight'?'#0b0d12':'#ffffff';
+ document.title=P.app;document.querySelectorAll('.appname').forEach(n=>n.textContent=P.app);
+ const initial=(P.name.trim()[0]||'?').toUpperCase();
+ [$('avTop'),$('avBig')].forEach(a=>{a.textContent=initial;a.style.background=P.av});
+ $('hello').textContent=P.name.trim()?`Hi, ${P.name.trim()}`:'Ready to focus?';
+ choices($('levels'),LEVELS,(_,i)=>i===P.level,(_,i)=>{P.level=viewLevel=i;saveProfile();render()},(b,[n,ms])=>{b.className='opt';el('b',{textContent:ms/1000+'s'},b);el('small',{textContent:n},b)});
+ choices($('styles'),STYLES,s=>s[0]===P.style,s=>{P.style=s[0];saveProfile();render()},(b,[,n,desc,[bg,ac,fg]])=>{b.className='sw';b.style.background=bg;b.style.color=fg;el('strong',{textContent:n},b);[[ac,'100%'],[fg,'70%'],[ac,'45%']].forEach(([c,w])=>el('span',{},b).style.cssText=`background:${c};width:${w}`);el('small',{textContent:desc},b)});
+ choices($('names'),NAMES,n=>n===P.app,n=>{P.app=n;saveProfile();render()},(b,n)=>{b.className='chip';b.textContent=n});
+ choices($('avColors'),AV,c=>c===P.av,c=>{P.av=c;saveProfile();render()},(b,c,i)=>{b.style.background=c;b.setAttribute('aria-label','Avatar color '+(i+1))});
+ choices($('goals'),[1,3,5],g=>g===P.goal,g=>{P.goal=g;saveProfile();render()},(b,g)=>{b.className='chip';b.textContent=g+(g>1?' rounds':' round')});
+ const today=history.filter(h=>day(h.at)===day(Date.now())).length;
+ $('goalNote').textContent=`Today: ${today} of ${P.goal}${today>=P.goal?'. Goal reached.':''}`;
+ $('since').textContent='Training since '+new Date(P.since).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ stats($('totals'),[[history.length,'rounds'],[streak(),'day streak'],[history.length?Math.max(...history.map(h=>+h.acc))+'%':'–','best']]);
+ choices($('progLevels'),LEVELS,(_,i)=>i===viewLevel,(_,i)=>{viewLevel=i;render()},(b,[n])=>{b.className='chip';b.textContent=n});
+ chart();
 }
-function stopListen(){listening=false;if(rec){const r=rec;rec=null;try{r.abort()}catch(_){}}}
-$('micTest').onclick=()=>{testing=true;if(listen())note('Listening. Say a color, for example “blue”. If asked, allow the microphone.')};
+function chart(){
+ const r=history.filter(h=>h.level===viewLevel).slice(-12),box=$('chartBox');
+ if(!r.length){box.innerHTML='<p class="mute">No rounds at this speed yet. Play one and your accuracy shows here.</p>';return}
+ const x=i=>r.length<2?200:46+i*335/(r.length-1),y=v=>130-Number(v)*1.15;
+ box.innerHTML=`<h2>Accuracy, last ${r.length}</h2><svg class="chart" viewBox="0 0 400 140" role="img" aria-label="Accuracy trend">${[0,50,100].map(v=>`<line x1="40" x2="390" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="34" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}%</text>`).join('')}<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${r.map((h,i)=>x(i)+','+y(h.acc)).join(' ')}"/>${r.map((h,i)=>`<circle cx="${x(i)}" cy="${y(h.acc)}" r="4" fill="var(--accent)"/>`).join('')}</svg>`;
+}
+$('pname').value=P.name;$('pname').oninput=e=>{P.name=e.target.value;saveProfile();render()};
+
+/* ---- voice ----
+   A new recognizer is made for every session, restarts are retried until they work,
+   and a watchdog replaces one that has gone silent without saying so. */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const V={want:false,rec:null,last:0,retry:0,onColor:null};
+function mic(state,text){[$('micHome'),$('micPlay')].forEach(m=>{m.className='mic'+(state?' on':'');m.lastElementChild.textContent=text})}
+const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>ALIAS[w]||w).filter(w=>Object.hasOwn(C,w));
+function spawn(){
+ if(!V.want)return;clearTimeout(V.retry);
+ const r=new SR();V.rec=r;V.last=performance.now();
+ r.lang='en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
+ let used=0;
+ const mine=()=>V.rec===r&&V.want;
+ r.onstart=r.onaudiostart=r.onspeechstart=()=>{if(mine()){V.last=performance.now();mic(true,'Listening')}};
+ r.onresult=e=>{
+  if(!mine())return;V.last=performance.now();
+  const parts=[];let raw='';
+  for(const res of e.results){
+   let t=res[0].transcript.trim().toLowerCase();
+   if(!colorsIn(t).length)for(let a=1;a<res.length;a++){const alt=res[a].transcript.trim().toLowerCase();if(colorsIn(alt).length){t=alt;break}}
+   raw=res[0].transcript.trim();
+   /* Android repeats the growing sentence as new results, so replace instead of adding */
+   if(parts.length&&t.startsWith(parts[parts.length-1]))parts[parts.length-1]=t;else parts.push(t);
+  }
+  $('heard').textContent=raw?`Heard: ${raw.slice(-40)}`:'';
+  const found=colorsIn(parts.join(' '));
+  while(used<found.length&&mine())V.onColor&&V.onColor(found[used++]);
+ };
+ r.onerror=e=>{
+  if(!mine())return;
+  if(['not-allowed','service-not-allowed','audio-capture'].includes(e.error)){voiceStop();endGame(true);show('home');$('micNote').textContent='The microphone is blocked. Allow it in your browser settings and open this page in Chrome or Edge.'}
+  else if(e.error==='network')mic(false,'No connection, retrying');
+ };
+ r.onend=()=>{if(mine()){mic(false,'Reconnecting');V.retry=setTimeout(spawn,120)}};
+ try{r.start()}catch(_){V.retry=setTimeout(spawn,400)}
+}
+function kill(){const r=V.rec;V.rec=null;clearTimeout(V.retry);if(r)try{r.abort()}catch(_){}}
+function voiceStart(handler){
+ if(!SR){$('micNote').textContent='This browser cannot hear you. Open the game in Chrome or Edge.';return false}
+ voiceStop();V.want=true;V.onColor=handler;mic(false,'Connecting');spawn();return true;
+}
+function voiceStop(){V.want=false;kill();mic(false,'Microphone off')}
+setInterval(()=>{if(V.want&&performance.now()-V.last>6000){kill();mic(false,'Reconnecting');V.retry=setTimeout(spawn,200);V.last=performance.now()}},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game)endGame(true);else voiceStop()}});
+$('micTest').onclick=()=>{if(voiceStart(c=>{$('micNote').textContent=`Heard “${c}”. Your microphone works.`;voiceStop()}))$('micNote').textContent='Say a color, for example “blue”.'};
 
 /* ---- game ---- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function show(id){['setup','play','results'].forEach(s=>$(s).hidden=s!==id);scrollTo(0,0)}
-$('start').onclick=begin;$('again').onclick=begin;$('home').onclick=()=>show('setup');$('stop').onclick=()=>endGame(true);
+const later=(fn,ms)=>{const g=game,t=setTimeout(()=>{if(game===g)fn()},ms);g.timers.push(t);return t};
 function begin(){
- testing=false;stopListen();
- game={voice:mode==='voice',level,trials:[],cur:null,open:false,timers:[]};
- show('play');$('pads').hidden=game.voice;
- if(game.voice&&!listen())return;
- $('word').textContent='';let s=3;
- const g=game,tick=()=>{if(game!==g)return;if(s){$('heard').textContent=`Get ready… ${s--}`;g.timers.push(setTimeout(tick,800))}else next()};tick();
+ game={level:P.level,trials:[],cur:null,open:false,timers:[]};
+ show('play');$('word').textContent='';$('heard').textContent='';$('count').textContent='';
+ if(!voiceStart(answer)){game=null;show('home');return}
+ let s=3;const tick=()=>{if(s){$('feedback').textContent=`Get ready… ${s--}`;later(tick,800)}else next()};tick();
 }
+$('start').onclick=$('again').onclick=begin;$('stop').onclick=()=>endGame(true);
 function next(){
- const g=game;if(!g)return;
- if(g.trials.length>=N)return endGame(false);
+ const g=game;
+ if(g.trials.length>=ROUND){$('word').textContent='';$('feedback').textContent='Checking your last answers';later(()=>endGame(false),LATE);return}
  const prev=g.cur;let ink,word;
- do{ink=pick(names)}while(prev&&ink===prev.ink);
- do{word=pick(names)}while(word===ink);
- g.cur={ink,word,said:null,ok:false,ms:null,t:performance.now()};g.open=true;
- $('word').textContent=word.toUpperCase();$('word').style.color=C[ink];$('heard').textContent='';
- $('count').textContent=`Word ${g.trials.length+1} of ${N} · ${g.trials.filter(t=>t.ok).length} correct`;
- const f=$('fill');f.style.transition='none';f.style.width='100%';void f.offsetWidth;
- const dur=LEVELS[g.level][1];f.style.transition=`width ${dur}ms linear`;f.style.width='0%';
- g.timers.push(g.to=setTimeout(()=>close(null),dur));
+ do{ink=pick(COLORS)}while(prev&&ink===prev.ink);
+ do{word=pick(COLORS)}while(word===ink);
+ g.cur={ink,word,said:null,ok:false,ms:null,t:performance.now(),end:0};g.open=true;
+ $('word').textContent=word.toUpperCase();$('word').style.color=C[ink];$('feedback').textContent='';
+ $('count').textContent=`Word ${g.trials.length+1} of ${ROUND} · ${g.trials.filter(t=>t.ok).length} correct`;
+ const f=$('fill'),dur=LEVELS[g.level][1];f.style.transition='none';f.style.width='100%';void f.offsetWidth;f.style.transition=`width ${dur}ms linear`;f.style.width='0%';
+ g.to=later(()=>close(null),dur);
 }
+function mark(t,said){t.said=said;t.ok=said===t.ink;t.ms=Math.round(performance.now()-t.t)}
 function answer(c){
  const g=game;if(!g||!g.cur)return;
- /* speech arrives late: credit an answer meant for the word that just timed out */
  const last=g.trials[g.trials.length-1];
- if(g.voice&&g.open&&last&&last.said===null&&c===last.ink&&c!==g.cur.ink&&performance.now()-g.cur.t<900){last.said=c;last.ok=true;last.ms=Math.round(performance.now()-last.t);return}
+ /* speech text arrives late, so an answer can belong to the word that just left */
+ if(last&&last.said===null&&performance.now()-last.end<LATE&&(!g.open||(c===last.ink&&c!==g.cur.ink))){mark(last,c);return}
  if(g.open)close(c);
 }
 function close(said){
  const g=game;if(!g||!g.open)return;g.open=false;clearTimeout(g.to);
- const t=g.cur;t.said=said;t.ok=said===t.ink;if(said)t.ms=Math.round(performance.now()-t.t);g.trials.push(t);
- $('heard').textContent=said?`${t.ok?'✓':'✗'} you said ${said}`:'Time up';
- $('fill').style.transition='none';$('word').textContent='';
- g.timers.push(setTimeout(next,450));
+ const t=g.cur;if(said)mark(t,said);t.end=performance.now();g.trials.push(t);
+ $('feedback').textContent=said?(t.ok?'✓ Correct':`✗ You said ${said}`):'';
+ $('word').textContent='';$('fill').style.transition='none';$('fill').style.width='0%';
+ later(next,350);
 }
-function summary(tr){
- const hit=tr.filter(t=>t.ok),timed=hit.filter(t=>t.ms);
- return{correct:hit.length,total:tr.length,acc:Math.round(100*hit.length/tr.length),ms:timed.length?Math.round(timed.reduce((a,t)=>a+t.ms,0)/timed.length):0};
-}
+const summary=tr=>{const hit=tr.filter(t=>t.ok);return{correct:hit.length,total:tr.length,acc:Math.round(100*hit.length/tr.length),ms:hit.length?Math.round(hit.reduce((a,t)=>a+t.ms,0)/hit.length):0}};
 function endGame(stopped){
- const g=game;if(!g)return;game=null;g.timers.forEach(clearTimeout);stopListen();
- if(!g.trials.length){show('setup');return}
- const tr=g.trials,s=summary(tr),dur=LEVELS[g.level][1];
- const prev=history.filter(h=>h.level===g.level&&h.voice===g.voice).slice(-5);
- show('results');
- $('resTitle').textContent=`${LEVELS[g.level][0]} · ${g.voice?'voice':'tap'}${stopped?' · stopped early':''}`;
- $('stats').innerHTML=`<div><b>${s.correct}/${s.total}</b>correct</div><div><b>${s.acc}%</b>accuracy</div><div><b>${s.ms?(s.ms/1000).toFixed(2)+'s':'–'}</b>avg response</div>`;
+ const g=game;if(!g)return;game=null;g.timers.forEach(clearTimeout);voiceStop();
+ const tr=g.trials;if(!tr.length){show('home');return}
+ const s=summary(tr),prev=history.filter(h=>h.level===g.level).slice(-5),silent=tr.every(t=>t.said===null);
  const a=[];
- if(prev.length){const pa=Math.round(prev.reduce((x,h)=>x+h.acc,0)/prev.length),d=s.acc-pa;
-   a.push(d>2?`Improving: ${d} points above your recent average of ${pa}%.`:d<-2?`Down ${-d} points from your recent average of ${pa}%.`:`Steady: close to your recent average of ${pa}%.`);
-   const pt=prev.filter(h=>h.ms);if(pt.length&&s.ms){const diff=(s.ms-pt.reduce((x,h)=>x+h.ms,0)/pt.length)/1000;if(Math.abs(diff)>=.1)a.push(`You answered ${Math.abs(diff).toFixed(2)}s ${diff<0?'faster':'slower'} than recently.`)}}
- const read=tr.filter(t=>!t.ok&&t.said===t.word).length,missed=tr.filter(t=>t.said===null).length;
- if(read)a.push(`${read} time(s) you said the word instead of the color. Look at the shape as a blob of color before you speak.`);
- if(missed)a.push(`${missed} word(s) got no answer. ${missed>s.total/4?'Try a slower level until this drops.':'Answer on your first instinct.'}`);
- const by={};tr.filter(t=>!t.ok).forEach(t=>by[t.ink]=(by[t.ink]||0)+1);
- const worst=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];if(worst&&worst[1]>1)a.push(`Hardest ink color: ${worst[0]} (${worst[1]} misses).`);
- if(tr.length>=20){const h=Math.floor(tr.length/2),d=summary(tr.slice(h)).acc-summary(tr.slice(0,h)).acc;
-   if(d<=-10)a.push(`Your focus dipped: the second half was ${-d} points weaker.`);else if(d>=10)a.push(`You warmed up: the second half was ${d} points stronger.`)}
- if(s.acc>=90&&g.level<3&&!stopped)a.push(`Strong round. Move up to ${LEVELS[g.level+1][0]}.`);
- if(!a.length)a.push('No clear weak spot this round. Keep practising.');
- $('advice').replaceChildren(...a.map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
- $('detail').innerHTML='<tr><th>#</th><th>Word</th><th>Ink</th><th>You</th><th>Time</th></tr>'+tr.map((t,i)=>`<tr><td>${i+1}</td><td>${t.word}</td><td>${t.ink}</td><td style="color:var(--${t.ok?'good':'bad'})">${t.ok?'✓':'✗'} ${t.said||'none'}</td><td>${t.ms?(t.ms/1000).toFixed(2)+'s':'–'}</td></tr>`).join('');
- if(!stopped&&!(g.voice&&tr.every(t=>t.said===null)))save({at:Date.now(),level:g.level,voice:g.voice,acc:s.acc,ms:s.ms,correct:s.correct,total:s.total});
+ if(silent)a.push('I heard no color words. Check the microphone with “Test mic” and your internet connection.');
+ else{
+  if(prev.length){const pa=Math.round(prev.reduce((x,h)=>x+ +h.acc,0)/prev.length),d=s.acc-pa;a.push(d>2?`Improving: ${d} points above your recent ${pa}%.`:d<-2?`Down ${-d} points from your recent ${pa}%.`:`Steady, close to your recent ${pa}%.`)}
+  const readWord=tr.filter(t=>!t.ok&&t.said===t.word).length,missed=tr.filter(t=>t.said===null).length;
+  if(readWord)a.push(`${readWord} time(s) you said the word instead of the color.`);
+  if(missed)a.push(`${missed} word(s) had no answer heard.`);
+  const by={};tr.filter(t=>!t.ok).forEach(t=>by[t.ink]=(by[t.ink]||0)+1);const w=Object.entries(by).sort((x,y)=>y[1]-x[1])[0];
+  if(w&&w[1]>1)a.push(`Hardest color: ${w[0]}, missed ${w[1]} times.`);
+  if(tr.length>=20){const h=Math.floor(tr.length/2),d=summary(tr.slice(h)).acc-summary(tr.slice(0,h)).acc;if(d<=-10)a.push(`Focus dipped: the second half was ${-d} points weaker.`);else if(d>=10)a.push(`You warmed up: the second half was ${d} points stronger.`)}
+  if(s.acc>=85&&g.level<2&&!stopped)a.push(`Strong round. Try ${LEVELS[g.level+1][0]} next.`);
+ }
+ if(!a.length)a.push('No clear weak spot. Keep practising.');
+ if(!stopped&&!silent){const h={at:Date.now(),level:g.level,acc:s.acc,ms:s.ms,correct:s.correct,total:s.total};merge([h]);if(store)store.doc(String(h.at)).set(h).catch(()=>{})}
+ $('resTitle').textContent=stopped?'Round ended early':s.acc>=85?'Excellent focus':s.acc>=60?'Good work':'Keep training';
+ $('ring').style.setProperty('--p',s.acc);$('ring').firstElementChild.textContent=s.acc+'%';
+ $('resSub').textContent=`${LEVELS[g.level][0]} · ${LEVELS[g.level][1]/1000}s per word`;
+ stats($('stats'),[[`${s.correct}/${s.total}`,'correct'],[s.ms?(s.ms/1000).toFixed(1)+'s':'–','response'],[tr.filter(t=>t.said===null).length,'missed']]);
+ $('advice').replaceChildren(...a.map(x=>el('li',{textContent:x})));
+ $('detail').innerHTML='<tr><th>Word</th><th>Color</th><th>You said</th></tr>'+tr.map(t=>`<tr><td>${t.word}</td><td>${t.ink}</td><td>${t.ok?'✓':'✗'} ${t.said||'nothing'}</td></tr>`).join('');
+ show('results');
 }
 
 /* ---- history ---- */
-function local(){try{return JSON.parse(localStorage.getItem('inkfocus'))||[]}catch(_){return[]}}
-function merge(list){const m=new Map();[...history,...list].forEach(h=>{if(h&&typeof h.at==='number')m.set(h.at,h)});history=[...m.values()].sort((a,b)=>a.at-b.at).slice(-200);try{localStorage.setItem('inkfocus',JSON.stringify(history))}catch(_){}renderHistory()}
-function save(h){merge([h]);if(store)store.doc(String(h.at)).set(h).catch(()=>{})}
-function renderHistory(){
- const l=history.filter(h=>h.level===level&&h.voice===(mode==='voice')),box=$('hist');
- if(!l.length){box.innerHTML='<p class="mute">Finish a round at this speed and your accuracy trend shows here.</p>';return}
- const r=l.slice(-15),x=i=>r.length<2?200:40+i*345/(r.length-1),y=v=>110-Number(v);
- box.innerHTML=`<p class="mute">Accuracy, last ${r.length} round(s) · best ${Math.max(...l.map(h=>Number(h.acc)))}%</p><svg viewBox="0 0 400 120" role="img" aria-label="Accuracy trend">${[0,50,100].map(v=>`<line x1="34" x2="392" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="30" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${v}%</text>`).join('')}<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" points="${r.map((h,i)=>x(i)+','+y(h.acc)).join(' ')}"/>${r.map((h,i)=>`<circle cx="${x(i)}" cy="${y(h.acc)}" r="3.5" fill="var(--accent)"/>`).join('')}</svg>`;
-}
-setLevel(1);merge(local());
-if(!SR){setMode('tap');note('This view cannot do voice. Open the page in Chrome or Edge to speak your answers.')}
+function merge(list){const m=new Map();[...history,...list].forEach(h=>{if(h&&Number.isFinite(h.at)&&Number.isFinite(h.acc)&&h.level>=0&&h.level<3)m.set(h.at,h)});history=[...m.values()].sort((a,b)=>a.at-b.at).slice(-300);keep('hue-history',history)}
+merge(load('hue-history',[]));show('home');
+if(!SR)$('micNote').textContent='This browser cannot hear you. Open the game in Chrome or Edge.';
+/* when opened as a Claude artifact, sync privately between devices */
 (async()=>{try{
  if(!window.claude)return;
- const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
- const id=user&&await user.id();if(!db||!id)return;
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=user&&await user.id();if(!db||!id)return;
  store=db.collection('data/users/'+id);
- const snap=await store.get();const remote=snap.docs.map(d=>d.data());
- const had=new Set(remote.map(h=>h.at));const mine=history.filter(h=>!had.has(h.at));
- merge(remote);for(const h of mine)await store.doc(String(h.at)).set(h);
+ const snap=await store.get();const remote=[];let prof;
+ snap.docs.forEach(d=>{const v=d.data();if(d.id==='profile')prof=v.profile;else remote.push(v)});
+ const had=new Set(remote.map(h=>h.at)),local=history.filter(h=>!had.has(h.at));
+ merge(remote);if(prof&&!P.name){P=Object.assign(P,prof);keep('hue-profile',P);$('pname').value=P.name}
+ if(!game)render();
+ for(const h of local)await store.doc(String(h.at)).set(h);
 }catch(_){}})();
 })();
 </script>
-
-</body></html>
+</body>
+</html>
