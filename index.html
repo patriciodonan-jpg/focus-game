@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-style="buddy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,7 +14,6 @@
 <style>
 /* Layout: phone-app column with bottom tab bar; four deliberate styles switched by data-style */
 :root{--bg:#f4f6fb;--card:#fff;--fg:#14182b;--mute:#667089;--line:#e6e9f2;--accent:#4f46e5;--accent2:#7c6cff;--on:#fff;--stage:#fff;--rad:22px;--shadow:0 10px 30px rgba(31,41,90,.08);--font:'Plus Jakarta Sans',system-ui,sans-serif;--head:'Plus Jakarta Sans',system-ui,sans-serif;color-scheme:light}
-[data-style="pop"]{--bg:#fff;--card:#fff;--fg:#17132b;--mute:#5d5874;--line:#17132b;--accent:#ff5c39;--accent2:#ff5c39;--on:#17132b;--stage:#fff;--rad:18px;--shadow:5px 5px 0 #17132b;--font:'Fredoka',system-ui,sans-serif;--head:'Fredoka',system-ui,sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);min-height:100vh}
 main{max-width:480px;margin:0 auto;padding-block:18px 110px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
@@ -25,15 +24,12 @@ p{margin:0}.mute{color:var(--mute);font-size:.88rem}
 .brand{display:flex;align-items:center;gap:8px;font:700 1.1rem var(--head)}.brand svg{width:30px;height:30px}
 .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;border:0;flex:none;font-size:1.1rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
-[data-style="pop"] .card,[data-style="pop"] .opt{border-width:2px}
 .hero{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on);border:0}
-[data-style="pop"] .hero{background:#ffd43b;color:#17132b;border:2px solid #17132b}
 .demo{font:800 2.8rem var(--head);text-align:center;background:#fff;border-radius:12px;padding:8px;color:#e5322d}
 button{font:600 1rem var(--font);cursor:pointer;color:var(--fg)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .btn{padding:15px;border-radius:var(--rad);border:1px solid var(--line);background:var(--card)}
 .primary{background:var(--accent);color:var(--on);border-color:var(--accent);box-shadow:var(--shadow);font-size:1.1rem}
-[data-style="pop"] .primary,[data-style="pop"] .btn{border:2px solid #17132b;box-shadow:var(--shadow)}
 .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .opt{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 6px;text-align:center}
 .opt b{display:block;font:700 1.5rem var(--head)}.opt small{color:var(--mute)}
@@ -41,16 +37,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{flex:1;max-width:120px;background:none;border:0;color:var(--mute);font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px;border-radius:12px}
 nav button[aria-current="page"]{color:var(--accent)}
-[data-style="pop"] nav button[aria-current="page"]{background:#ffd43b;color:#17132b}
 nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mic{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--mute)}
 .mic i{width:10px;height:10px;border-radius:50%;background:#aaa}.mic.on i{background:#17a85a;animation:p 1.2s infinite}
 @keyframes p{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.mic.on i{animation:none}}
 #stage{background:var(--stage);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--shadow);height:min(52vh,420px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;position:relative;text-align:center}
 #word{font:800 clamp(3.4rem,17vw,5.6rem)/1 var(--head);min-height:1em}
-[data-style="pop"] #word{-webkit-text-stroke:2px #17132b;paint-order:stroke fill}
 #feedback{font-weight:600;min-height:1.5em}
-.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}[data-style="pop"] .bar{background:#eee}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden}
 #fill{height:100%;background:var(--accent);width:100%}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:12px 6px;text-align:center;font-size:.78rem;color:var(--mute)}
@@ -138,7 +132,6 @@ button{transition:transform .12s,background .25s}button:active{transform:scale(.
 <section class="view" id="home">
  <div class="top"><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#171a2e"/><circle cx="25" cy="26" r="13" fill="#ff4d5e"/><circle cx="40" cy="26" r="13" fill="#3d8bff" opacity=".85"/><circle cx="32" cy="39" r="13" fill="#ffc531" opacity=".85"/></svg><span class="appname"></span></div><button class="av" id="avTop" aria-label="Open profile"></button></div>
  <div class="intro"><h1 id="hello"></h1><p class="mute">Say the color of the letters, not the word.</p></div>
- <div class="card hero"><div class="demo" aria-label="Example: the word GREEN in red letters">GREEN</div><p style="text-align:center">You say <strong>“red”</strong></p></div>
  <div class="dash" id="mascotBox" style="flex-direction:column"><svg id="mascot" viewBox="0 0 160 150" role="img" aria-label="Tint, the game's mascot"><ellipse cx="80" cy="140" rx="40" ry="6" fill="#000" opacity=".1"/><g class="bob"><path d="M80 10C105 42 130 62 130 90a50 46 0 0 1-100 0C30 62 55 42 80 10z" fill="#a47cf0"/><ellipse cx="60" cy="68" rx="9" ry="14" fill="#fff" opacity=".35" transform="rotate(35 60 68)"/><g class="eye"><circle cx="63" cy="88" r="11" fill="#fff"/><circle cx="65" cy="90" r="6" fill="#2a2140"/></g><g class="eye"><circle cx="97" cy="88" r="11" fill="#fff"/><circle cx="95" cy="90" r="6" fill="#2a2140"/></g><path d="M66 108q14 13 28 0" fill="none" stroke="#2a2140" stroke-width="4" stroke-linecap="round"/><circle cx="48" cy="103" r="7" fill="#ff8fc0" opacity=".7"/><circle cx="112" cy="103" r="7" fill="#ff8fc0" opacity=".7"/></g></svg></div>
  <div class="card dash goal"><div><h2>Today's goal</h2><p class="mute" id="goalText"></p></div><div class="mini" id="mini"><b></b></div></div>
  <h2>Choose your speed</h2>
@@ -208,13 +201,13 @@ const COLORS=Object.keys(C);
 const ALIAS={read:'red',rad:'red',redd:'red',bread:'red',rent:'red',blew:'blue',blu:'blue',bloom:'blue',boo:'blue',grain:'green',greene:'green',grin:'green',cream:'green',yellow:'yellow',yello:'yellow',hello:'yellow',pig:'pink',ping:'pink',pick:'pink',pinc:'pink',purpose:'purple',people:'purple',purpel:'purple',oranges:'orange',browne:'brown',round:'brown',bron:'brown'};
 const LEVELS=[['Easy',3000],['Medium',2000],['Hard',1000]];
 const ROUND=30,LATE=1600;
-const STYLES=[['pop','Pop','Bold and playful',['#ffffff','#ff5c39','#17132b']],['dusk','Dusk','Purple mountains, glowing timer',['#f7f5ff','#6c3fe0','#1d1645']],['buddy','Buddy','Lavender with a mascot',['#e3d6ff','#7b4fd8','#2a2140']],['sunrise','Sunrise','Teal and orange dashboard',['#fff1e1','#1c4f60','#f7a94b']],['sand','Sand','Warm, elegant beige',['#f4efe9','#8f6b52','#2e2925']]];
+const STYLES=[['buddy','Buddy','Lavender with a mascot',['#e3d6ff','#7b4fd8','#2a2140']],['dusk','Dusk','Purple mountains, glowing timer',['#f7f5ff','#6c3fe0','#1d1645']],['sunrise','Sunrise','Teal and orange dashboard',['#fff1e1','#1c4f60','#f7a94b']],['sand','Sand','Warm, elegant beige',['#f4efe9','#8f6b52','#2e2925']]];
 const APP='Mindtint';
 const AV=['#4f46e5','#e5322d','#17a04e','#f56a0a','#f0509f','#171a2e'];
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-let P=Object.assign({name:'',av:AV[0],goal:3,style:'pop',level:0,since:Date.now()},load('hue-profile',{}));
-if(!STYLES.some(s=>s[0]===P.style))P.style='pop';
+let P=Object.assign({name:'',av:AV[0],goal:3,style:'buddy',level:0,since:Date.now()},load('hue-profile',{}));
+if(!P.v||!STYLES.some(s=>s[0]===P.style)){P.style='buddy';P.v=2}
 let history=[],store=null,game=null,viewLevel=P.level,saveT;
 
 function saveProfile(){keep('hue-profile',P);clearTimeout(saveT);saveT=setTimeout(()=>store&&store.doc('profile').set({profile:P}).catch(()=>{}),800)}
