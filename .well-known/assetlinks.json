@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.mindtint.twa",
+        "sha256_cert_fingerprints": ["AB:84:C4:79:59:77:89:CD:F9:A9:22:0C:F7:C4:22:F0:2D:20:0B:A5:DA:A3:17:24:D8:27:C9:53:2C:83:58:87"]
+      }
+    }]
