@@ -145,7 +145,16 @@ button{transition:transform .12s,background .25s}button:active{transform:scale(.
  <button class="btn primary" id="start">Start round</button>
  <div class="scene dash"><svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="315" cy="42" r="20" fill="#ffe3b8"/><g class="cloud" fill="#fff" opacity=".35"><ellipse cx="90" cy="34" rx="34" ry="9"/><ellipse cx="112" cy="28" rx="20" ry="9"/></g><path fill="#5a3b9e" d="M0 150V100l70-45 60 50 65-60 75 65 55-35 75 45v30z"/><path fill="#2f1d63" d="M0 150v-30l90-25 80 35 90-30 140 35v15z"/></svg><p>Small rounds every day sharpen your focus.</p></div>
  <div class="card dash"><h2>Recent rounds</h2><ul class="list" id="recent"></ul></div>
- <div class="card"><div class="top"><span class="mic" id="micHome"><i></i><span>Microphone off</span></span><button class="chip" id="micTest">Test mic</button></div><p class="mute" id="micNote">Use Chrome or Edge with an internet connection.</p></div>
+ <div class="card"><div class="top"><span class="mic" id="micHome"><i></i><span>Microphone off</span></span><button class="chip" id="micTest">Test mic</button></div><p class="mute" id="micNote">Use Chrome or Edge with an internet connection.</p>
+  <p class="mute">🎧 For the best results, use earphones with a built-in mic and play somewhere quiet.</p>
+  <button class="btn" id="trainOpen">Teach it your voice</button></div>
+</section>
+
+<section class="view" id="train" hidden>
+ <h1>Teach it your voice</h1>
+ <p class="mute">Say each color as it appears. If your phone hears a different word, the game will remember it.</p>
+ <div class="card" style="align-items:center"><p class="mute" id="trainStep"></p><div id="trainWord" style="font:800 3.6rem var(--head)"></div><p id="trainMsg" aria-live="polite" style="text-align:center"></p></div>
+ <button class="btn" id="trainSkip">Skip this color</button><button class="btn" id="trainDone">Done</button>
 </section>
 
 <section class="view" id="play" hidden>
@@ -188,6 +197,8 @@ button{transition:transform .12s,background .25s}button:active{transform:scale(.
   <span>Or use your first letter on a color</span><div class="dots" id="avColors"></div>
   <span>Daily goal</span><div class="chips" id="goals"></div>
   <p class="mute" id="goalNote"></p>
+  <span>Your English accent</span><div class="chips" id="langs"></div>
+  <button class="chip" id="forget" type="button">Forget learned words</button>
  </div>
 </section>
 </main>
@@ -227,12 +238,12 @@ const AVATARS=[
 const face=([n,bg,shapes])=>`<svg viewBox="0 0 64 64" role="img" aria-label="${n} avatar"><rect width="64" height="64" fill="${bg}"/>${shapes}</svg>`;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-let P=Object.assign({name:'',av:AV[0],goal:3,style:'buddy',level:0,since:Date.now()},load('hue-profile',{}));
+let P=Object.assign({name:'',av:AV[0],goal:3,style:'buddy',level:0,since:Date.now(),lang:/^en-(US|GB|GH|NG|IN|ZA)$/.test(navigator.language)?navigator.language:'en-US',mine:{}},load('hue-profile',{}));
 if(!P.v||!STYLES.some(s=>s[0]===P.style)){P.style='buddy';P.v=2}
 let history=[],store=null,game=null,viewLevel=P.level,saveT;
 
 function saveProfile(){keep('hue-profile',P);clearTimeout(saveT);saveT=setTimeout(()=>store&&store.doc('profile').set({profile:P}).catch(()=>{}),800)}
-function show(id){document.body.classList.toggle('playing',id==='play');['home','play','results','progress','style','profile'].forEach(v=>$(v).hidden=v!==id);$('nav').hidden=id==='play';
+function show(id){document.body.classList.toggle('playing',id==='play');['home','train','play','results','progress','style','profile'].forEach(v=>$(v).hidden=v!==id);$('nav').hidden=id==='play';
  [...$('nav').children].forEach(b=>b.dataset.go===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));render();scrollTo(0,0)}
 document.querySelectorAll('#nav [data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
 $('avTop').onclick=()=>show('profile');$('done').onclick=()=>show('home');
@@ -268,6 +279,8 @@ function render(){
  choices($('styles'),STYLES,s=>s[0]===P.style,s=>{P.style=s[0];saveProfile();render()},(b,[,n,desc,[bg,ac,fg]])=>{b.className='sw';b.style.background=bg;b.style.color=fg;el('strong',{textContent:n},b);[[ac,'100%'],[fg,'70%'],[ac,'45%']].forEach(([c,w])=>el('span',{},b).style.cssText=`background:${c};width:${w}`);el('small',{textContent:desc},b)});
  choices($('avColors'),AV,c=>!chosen&&c===P.av,c=>{P.avatar='';P.av=c;saveProfile();render()},(b,c,i)=>{b.style.background=c;b.setAttribute('aria-label','Avatar color '+(i+1))});
  choices($('goals'),[1,3,5],g=>g===P.goal,g=>{P.goal=g;saveProfile();render()},(b,g)=>{b.className='chip';b.textContent=g+(g>1?' rounds':' round')});
+ choices($('langs'),[['en-GH','Ghana'],['en-NG','Nigeria'],['en-GB','UK'],['en-US','US'],['en-ZA','South Africa'],['en-IN','India']],l=>l[0]===P.lang,l=>{P.lang=l[0];saveProfile();render()},(b,l)=>{b.className='chip';b.textContent=l[1]});
+ $('forget').hidden=!Object.keys(P.mine).length;
  const today=history.filter(h=>day(h.at)===day(Date.now())).length;
  $('goalNote').textContent=`Today: ${today} of ${P.goal}${today>=P.goal?'. Goal reached.':''}`;
  $('since').textContent='Training since '+new Date(P.since).toLocaleDateString(undefined,{month:'long',year:'numeric'});
@@ -289,27 +302,32 @@ $('pname').value=P.name;$('pname').oninput=e=>{P.name=e.target.value;saveProfile
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const V={want:false,rec:null,last:0,retry:0,onColor:null};
 function mic(state,text){[$('micHome'),$('micPlay')].forEach(m=>{m.className='mic'+(state?' on':'');m.lastElementChild.textContent=text})}
-const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>ALIAS[w]||w).filter(w=>Object.hasOwn(C,w));
+const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>Object.hasOwn(P.mine,w)?P.mine[w]:Object.hasOwn(ALIAS,w)?ALIAS[w]:w).filter(w=>Object.hasOwn(C,w));
 function spawn(){
  if(!V.want)return;clearTimeout(V.retry);
  const r=new SR();V.rec=r;V.last=performance.now();
- r.lang='en-US';r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
- let used=0;
+ r.lang=P.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
+ const done=[];
  const mine=()=>V.rec===r&&V.want;
  r.onstart=r.onaudiostart=r.onspeechstart=()=>{if(mine()){V.last=performance.now();mic(true,'Listening')}};
  r.onresult=e=>{
   if(!mine())return;V.last=performance.now();
-  const parts=[];let raw='';
-  for(const res of e.results){
-   let t=res[0].transcript.trim().toLowerCase();
-   if(!colorsIn(t).length)for(let a=1;a<res.length;a++){const alt=res[a].transcript.trim().toLowerCase();if(colorsIn(alt).length){t=alt;break}}
+  let raw='',prevText='',prevCount={};
+  for(let i=0;i<e.results.length&&mine();i++){
+   const res=e.results[i];
    raw=res[0].transcript.trim();
-   /* Android repeats the growing sentence as new results, so replace instead of adding */
-   if(parts.length&&t.startsWith(parts[parts.length-1]))parts[parts.length-1]=t;else parts.push(t);
+   let t=raw.toLowerCase();
+   if(!colorsIn(t).length)for(let k=1;k<res.length;k++){const alt=res[k].transcript.trim().toLowerCase();if(colorsIn(alt).length){t=alt;break}}
+   const count={},found=colorsIn(t);
+   /* Android repeats the growing sentence in each new result: skip what was already counted */
+   const base=prevText&&t.startsWith(prevText)?prevCount:{};
+   const seen=done[i]||(done[i]={});
+   for(const c of found){count[c]=(count[c]||0)+1;if(count[c]>Math.max(seen[c]||0,base[c]||0)){seen[c]=count[c];V.onColor&&V.onColor(c)}}
+   prevText=t;prevCount=count;
   }
+  const last=e.results[e.results.length-1];
+  if(mine()&&V.onRaw&&last)V.onRaw(Array.from(last,x=>x.transcript.trim().toLowerCase()),last.isFinal);
   $('heard').textContent=raw?`Heard: ${raw.slice(-40)}`:'';
-  const found=colorsIn(parts.join(' '));
-  while(used<found.length&&mine())V.onColor&&V.onColor(found[used++]);
  };
  r.onerror=e=>{
   if(!mine())return;
@@ -322,12 +340,40 @@ function spawn(){
 function kill(){const r=V.rec;V.rec=null;clearTimeout(V.retry);if(r)try{r.abort()}catch(_){}}
 function voiceStart(handler){
  if(!SR){$('micNote').textContent='This browser cannot hear you. Open the game in Chrome or Edge.';return false}
- voiceStop();V.want=true;V.onColor=handler;mic(false,'Connecting');spawn();return true;
+ voiceStop();V.want=true;V.onColor=handler;V.onRaw=null;mic(false,'Connecting');spawn();return true;
 }
 function voiceStop(){V.want=false;kill();mic(false,'Microphone off')}
 setInterval(()=>{if(V.want&&performance.now()-V.last>6000){kill();mic(false,'Reconnecting');V.retry=setTimeout(spawn,200);V.last=performance.now()}},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game)endGame(true);else voiceStop()}});
 $('micTest').onclick=()=>{if(voiceStart(c=>{$('micNote').textContent=`Heard “${c}”. Your microphone works.`;voiceStop()}))$('micNote').textContent='Say a color, for example “blue”.'};
+
+/* ---- teach it your voice ---- */
+const FILLER=new Set(['the','a','an','and','um','uh','ah','oh','okay','ok','yes','no','is','it','color','colour','say','said','i','to','of','next','skip']);
+let step=0,locked=false;
+function trainShow(){
+ if(step>=COLORS.length){$('trainStep').textContent='All done';$('trainWord').textContent='🎉';$('trainMsg').textContent='Your voice setup is saved.';$('trainSkip').hidden=true;voiceStop();return}
+ const c=COLORS[step];locked=false;$('trainStep').textContent=`Color ${step+1} of ${COLORS.length}`;$('trainWord').textContent=c;$('trainWord').style.color=C[c];$('trainMsg').textContent=`Say “${c}”`;
+}
+function trainNext(msg){locked=true;$('trainMsg').textContent=msg;const at=step;setTimeout(()=>{if(!$('train').hidden&&step===at){step++;trainShow();if(step<COLORS.length)listenTrain()}},1300)}
+/* a fresh listening session per color keeps earlier words out of the next answer */
+function listenTrain(){
+ const target=COLORS[step];
+ if(!voiceStart(c=>{if(!locked&&c===target){kill();trainNext(`✓ Heard “${target}”`)}}))return false;
+ V.onRaw=(alts,final)=>{
+  if(locked||!final)return;
+  if(alts.some(t=>colorsIn(t).length)){$('trainMsg').textContent=`That sounded like another color. Say “${target}” again.`;return}
+  const w=(alts[0]||'').split(/[^a-z]+/).filter(x=>x.length>1&&!FILLER.has(x));
+  if(w.length!==1){$('trainMsg').textContent=`Say just the word “${target}”.`;return}
+  P.mine[w[0]]=target;saveProfile();kill();trainNext(`I heard “${w[0]}”. I'll count it as ${target}.`);
+ };
+ return true;
+}
+$('trainOpen').onclick=()=>{step=0;show('train');$('trainSkip').hidden=false;trainShow();if(!listenTrain()){show('home')}};
+$('trainSkip').onclick=()=>{if(locked)return;step++;trainShow();if(step<COLORS.length)listenTrain()};
+$('trainDone').onclick=()=>{voiceStop();show('home')};
+$('forget').onclick=()=>{P.mine={};saveProfile();render()};
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{if(!game)voiceStop()}));
+$('avTop').addEventListener('click',voiceStop);
 
 /* ---- game ---- */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -356,7 +402,7 @@ function answer(c){
  const g=game;if(!g||!g.cur)return;
  const last=g.trials[g.trials.length-1];
  /* speech text arrives late, so an answer can belong to the word that just left */
- if(last&&last.said===null&&performance.now()-last.end<LATE&&(!g.open||(c===last.ink&&c!==g.cur.ink))){mark(last,c);return}
+ if(last&&last.said===null&&performance.now()-last.end<LATE&&(!g.open||(c!==g.cur.ink&&(c===last.ink||performance.now()-g.cur.t<350)))){mark(last,c);return}
  if(g.open)close(c);
 }
 function close(said){
