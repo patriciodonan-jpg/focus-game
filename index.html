@@ -199,6 +199,7 @@ button{transition:transform .12s,background .25s}button:active{transform:scale(.
   <p class="mute" id="goalNote"></p>
   <span>Your English accent</span><div class="chips" id="langs"></div>
   <button class="chip" id="forget" type="button">Forget learned words</button>
+<a class="mute privacy" href="privacy.html">Privacy policy</a>
  </div>
 </section>
 </main>
@@ -444,6 +445,7 @@ function endGame(stopped){
 
 /* ---- history ---- */
 function merge(list){const m=new Map();[...history,...list].forEach(h=>{if(h&&Number.isFinite(h.at)&&Number.isFinite(h.acc)&&h.level>=0&&h.level<3)m.set(h.at,h)});history=[...m.values()].sort((a,b)=>a.at-b.at).slice(-300);keep('hue-history',history)}
+if('serviceWorker' in navigator&&!window.claude&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 merge(load('hue-history',[]));show('home');
 if(!SR)$('micNote').textContent='This browser cannot hear you. Open the game in Chrome or Edge.';
 /* when opened as a Claude artifact, sync privately between devices */
