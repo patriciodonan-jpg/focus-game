@@ -16,6 +16,7 @@ h1{margin:0;font-size:1.6rem}p{margin:0}
 button{font:600 1rem system-ui,sans-serif;padding:14px;border-radius:99px;border:2px solid #7b4fd8;background:#fff;color:#2a2140}
 button.primary,button[aria-pressed="true"]{background:#7b4fd8;color:#fff}
 button:disabled{opacity:.45}[hidden]{display:none!important}
+progress{width:100%;height:14px;accent-color:#7b4fd8}
 </style>
 </head>
 <body>
@@ -23,7 +24,7 @@ button:disabled{opacity:.45}[hidden]{display:none!important}
  <h1>Voice test</h1>
  <p>A new listener that runs on your device. Say the <strong>color of the letters</strong>.</p>
  <div class="row" id="speeds"></div>
- <div class="card"><div id="word"></div><p id="msg" aria-live="polite">First tap “Load voice”. It downloads about 45 MB once, so Wi-Fi is best.</p><p id="heard"></p></div>
+ <div class="card"><div id="word"></div><p id="msg" aria-live="polite">First tap “Load voice”. It downloads about 45 MB once, so Wi-Fi is best.</p><progress id="bar" max="100" value="0" hidden></progress><p id="heard"></p></div>
  <button class="primary" id="go">Load voice</button>
  <a href="./">Back to Mindtint</a>
 </main>
@@ -36,17 +37,37 @@ const COLORS=Object.keys(C),ROUND=30;
 let speed=1500,model=null,rec=null,ctx=null,stream=null,node=null,game=null;
 [3000,2000,1500].forEach(ms=>{const b=document.createElement('button');b.textContent=ms/1000+'s';b.setAttribute('aria-pressed',ms===speed);b.onclick=()=>{if(game)return;speed=ms;[...$('speeds').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};$('speeds').appendChild(b)});
 
-async function load(){
- $('go').disabled=true;$('msg').textContent='Downloading and preparing the voice. This can take a few minutes.';
+const MODEL='models/vosk-model-small-en-us-0.15.tar.gz',SIZE=41184862;
+/* fetch the model here first so the percentage can be shown; the library then reads it from the browser cache */
+async function download(url){
+ const res=await fetch(url);if(!res.ok)throw new Error('server answered '+res.status);
+ const total=+res.headers.get('content-length')||SIZE,reader=res.body.getReader();let got=0;
+ for(;;){
+  let stall;const part=await Promise.race([reader.read(),new Promise((_,no)=>{stall=setTimeout(()=>no(new Error('the download stopped for 30 seconds')),30000)})]);
+  clearTimeout(stall);if(part.done)return;
+  got+=part.value.length;const pct=Math.min(100,Math.round(100*got/total));
+  $('bar').value=pct;$('msg').textContent=`Step 1 of 2: downloading ${pct}% (${(got/1048576).toFixed(0)} of ${(total/1048576).toFixed(0)} MB)`;
+ }
+}
+async function prepare(url){
+ let secs=0;const show=()=>$('msg').textContent=`Step 2 of 2: setting up on your device… ${secs}s`+(secs>90?' Older devices can take a few minutes.':'');
+ show();const tick=setInterval(()=>{secs++;show()},1000);let limit;
  try{
-  if(!model){
-   const m=await Vosk.createModel(new URL('models/vosk-model-small-en-us-0.15.tar.gz',location.href).href,-1);
-   if(!m.ready)await new Promise((ok,no)=>{m.on('load',e=>e.result?ok():no(new Error('model')));m.on('error',no)});
-   model=m;
-  }
+  return await Promise.race([
+   (async()=>{const m=await Vosk.createModel(url,-1);if(!m.ready)await new Promise((ok,no)=>{m.on('load',e=>e.result?ok():no(new Error('the voice files did not load')));m.on('error',e=>no(new Error(e.error)))});return m})(),
+   new Promise((_,no)=>{limit=setTimeout(()=>no(new Error('setup took more than 5 minutes')),300000)})
+  ]);
+ }finally{clearInterval(tick);clearTimeout(limit)}
+}
+async function load(){
+ $('go').disabled=true;$('go').textContent='Loading…';$('bar').hidden=false;$('bar').value=0;$('msg').textContent='Starting the download…';
+ try{
+  const url=new URL(MODEL,location.href).href;
+  await download(url);$('bar').removeAttribute('value');
+  model=await prepare(url);
   $('msg').textContent='Voice ready.';$('go').textContent='Start 30 words';
- }catch(e){$('msg').textContent='The voice could not load. Check your internet and storage space, then try again.';$('go').textContent='Try again'}
- $('go').disabled=false;
+ }catch(e){$('msg').textContent=`The voice could not load: ${e.message||'unknown problem'}. Close other apps, check your internet and try again.`;$('go').textContent='Try again'}
+ $('bar').hidden=true;$('go').disabled=false;
 }
 
 async function openMic(){
