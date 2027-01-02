@@ -218,7 +218,7 @@ const C={red:'#e5322d',blue:'#1f6fe5',green:'#17a04e',yellow:'#e9b100',pink:'#f0
 const COLORS=Object.keys(C);
 /* common mishearings of short color words */
 const ALIAS={read:'red',rad:'red',redd:'red',bread:'red',rent:'red',blew:'blue',blu:'blue',bloom:'blue',boo:'blue',grain:'green',greene:'green',grin:'green',cream:'green',yellow:'yellow',yello:'yellow',hello:'yellow',pig:'pink',ping:'pink',pick:'pink',pinc:'pink',purpose:'purple',people:'purple',purpel:'purple',oranges:'orange',browne:'brown',round:'brown',bron:'brown'};
-const LEVELS=[['Easy',3000],['Medium',2000],['Hard',1000]];
+const LEVELS=[['Easy',3000],['Medium',2000],['Hard',1500]];
 const ROUND=30,LATE=1600;
 const STYLES=[['buddy','Buddy','Lavender with a mascot',['#e3d6ff','#7b4fd8','#2a2140']],['dusk','Dusk','Purple mountains, glowing timer',['#f7f5ff','#6c3fe0','#1d1645']],['sunrise','Sunrise','Teal and orange dashboard',['#fff1e1','#1c4f60','#f7a94b']],['sand','Sand','Warm, elegant beige',['#f4efe9','#8f6b52','#2e2925']]];
 const APP='Mindtint';
@@ -301,19 +301,19 @@ $('pname').value=P.name;$('pname').oninput=e=>{P.name=e.target.value;saveProfile
    A new recognizer is made for every session, restarts are retried until they work,
    and a watchdog replaces one that has gone silent without saying so. */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const V={want:false,rec:null,last:0,retry:0,onColor:null};
+const V={want:false,rec:null,last:0,retry:0,onColor:null,junk:false};
 function mic(state,text){[$('micHome'),$('micPlay')].forEach(m=>{m.className='mic'+(state?' on':'');m.lastElementChild.textContent=text})}
 const colorsIn=t=>t.toLowerCase().split(/[^a-z]+/).map(w=>Object.hasOwn(P.mine,w)?P.mine[w]:Object.hasOwn(ALIAS,w)?ALIAS[w]:w).filter(w=>Object.hasOwn(C,w));
 function spawn(){
  if(!V.want)return;clearTimeout(V.retry);
  const r=new SR();V.rec=r;V.last=performance.now();
  r.lang=P.lang;r.continuous=true;r.interimResults=true;r.maxAlternatives=4;
- const done=[];
+ const done=[];V.junk=false;
  const mine=()=>V.rec===r&&V.want;
  r.onstart=r.onaudiostart=r.onspeechstart=()=>{if(mine()){V.last=performance.now();mic(true,'Listening')}};
  r.onresult=e=>{
   if(!mine())return;V.last=performance.now();
-  let raw='',prevText='',prevCount={};
+  let raw='',prevText='',prevCount={},heardColor=false;
   for(let i=0;i<e.results.length&&mine();i++){
    const res=e.results[i];
    raw=res[0].transcript.trim();
@@ -323,11 +323,13 @@ function spawn(){
    /* Android repeats the growing sentence in each new result: skip what was already counted */
    const base=prevText&&t.startsWith(prevText)?prevCount:{};
    const seen=done[i]||(done[i]={});
-   for(const c of found){count[c]=(count[c]||0)+1;if(count[c]>Math.max(seen[c]||0,base[c]||0)){seen[c]=count[c];V.onColor&&V.onColor(c)}}
+   for(const c of found){count[c]=(count[c]||0)+1;if(count[c]>Math.max(seen[c]||0,base[c]||0)){seen[c]=count[c];heardColor=true;V.onColor&&V.onColor(c)}}
    prevText=t;prevCount=count;
   }
   const last=e.results[e.results.length-1];
   if(mine()&&V.onRaw&&last)V.onRaw(Array.from(last,x=>x.transcript.trim().toLowerCase()),last.isFinal);
+  /* speech that held no new color */
+  if(mine())V.junk=!heardColor&&!!raw;
   $('heard').textContent=raw?`Heard: ${raw.slice(-40)}`:'';
  };
  r.onerror=e=>{
@@ -380,7 +382,7 @@ $('avTop').addEventListener('click',voiceStop);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const later=(fn,ms)=>{const g=game,t=setTimeout(()=>{if(game===g)fn()},ms);g.timers.push(t);return t};
 function begin(){
- game={level:P.level,trials:[],cur:null,open:false,timers:[]};
+ game={level:P.level,trials:[],fresh:0,cur:null,open:false,timers:[]};
  show('play');$('word').textContent='';$('heard').textContent='';$('count').textContent='';
  if(!voiceStart(answer)){game=null;show('home');return}
  let s=3;const tick=()=>{if(s){$('feedback').textContent=`Get ready… ${s--}`;later(tick,800)}else next()};tick();
@@ -411,6 +413,10 @@ function close(said){
  const t=g.cur;if(said)mark(t,said);t.end=performance.now();g.trials.push(t);
  $('feedback').textContent=said?(t.ok?'✓ Correct':`✗ You said ${said}`):'';
  $('word').textContent='';$('fill').style.transition='none';$('fill').style.width='0%';
+ /* a listener stuck on noise would let many words pass: start a fresh one in the gap */
+ const n=g.trials.length;
+ if(!said&&n-g.fresh>=2&&(V.junk||(n>1&&g.trials[n-2].said===null))){g.fresh=n;kill();spawn()}
+ V.junk=false;
  later(next,350);
 }
 const summary=tr=>{const hit=tr.filter(t=>t.ok);return{correct:hit.length,total:tr.length,acc:Math.round(100*hit.length/tr.length),ms:hit.length?Math.round(hit.reduce((a,t)=>a+t.ms,0)/hit.length):0}};
