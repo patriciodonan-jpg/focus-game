@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mindtint voice test</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;background:#f4f1fb;color:#2a2140;font:16px/1.5 system-ui,sans-serif}
+main{max-width:440px;margin:0 auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px;text-align:center}
+h1{margin:0;font-size:1.6rem}p{margin:0}
+.card{background:#fff;border-radius:28px;padding:18px;min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#word{font-size:clamp(3.2rem,17vw,5rem);font-weight:800;line-height:1}
+.row{display:flex;gap:8px}.row button{flex:1}
+button{font:600 1rem system-ui,sans-serif;padding:14px;border-radius:99px;border:2px solid #7b4fd8;background:#fff;color:#2a2140}
+button.primary,button[aria-pressed="true"]{background:#7b4fd8;color:#fff}
+button:disabled{opacity:.45}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <h1>Voice test</h1>
+ <p>A new listener that runs on your device. Say the <strong>color of the letters</strong>.</p>
+ <div class="row" id="speeds"></div>
+ <div class="card"><div id="word"></div><p id="msg" aria-live="polite">First tap “Load voice”. It downloads about 45 MB once, so Wi-Fi is best.</p><p id="heard"></p></div>
+ <button class="primary" id="go">Load voice</button>
+ <a href="./">Back to Mindtint</a>
+</main>
+<script src="vendor/vosk-0.0.8.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const C={red:'#e5322d',blue:'#1f6fe5',green:'#17a04e',yellow:'#e9b100',pink:'#f0509f',orange:'#f56a0a',purple:'#8b42f5',brown:'#8d5a32'};
+const COLORS=Object.keys(C),ROUND=30;
+let speed=1500,model=null,rec=null,ctx=null,stream=null,node=null,game=null;
+[3000,2000,1500].forEach(ms=>{const b=document.createElement('button');b.textContent=ms/1000+'s';b.setAttribute('aria-pressed',ms===speed);b.onclick=()=>{if(game)return;speed=ms;[...$('speeds').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};$('speeds').appendChild(b)});
+
+async function load(){
+ $('go').disabled=true;$('msg').textContent='Downloading and preparing the voice. This can take a few minutes.';
+ try{
+  if(!model){
+   const m=await Vosk.createModel(new URL('models/vosk-model-small-en-us-0.15.tar.gz',location.href).href,-1);
+   if(!m.ready)await new Promise((ok,no)=>{m.on('load',e=>e.result?ok():no(new Error('model')));m.on('error',no)});
+   model=m;
+  }
+  $('msg').textContent='Voice ready.';$('go').textContent='Start 30 words';
+ }catch(e){$('msg').textContent='The voice could not load. Check your internet and storage space, then try again.';$('go').textContent='Try again'}
+ $('go').disabled=false;
+}
+
+async function openMic(){
+ stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+ ctx=new AudioContext();await ctx.resume();
+ /* the recognizer may only answer with these words, or "unknown" */
+ rec=new model.KaldiRecognizer(ctx.sampleRate,JSON.stringify([...COLORS,'[unk]']));
+ rec.on('partialresult',m=>partial(m.result.partial));
+ rec.on('result',m=>final(m.result.text));
+ node=ctx.createScriptProcessor(2048,1,1);
+ node.onaudioprocess=e=>{try{rec&&rec.acceptWaveform(e.inputBuffer)}catch(_){}};
+ ctx.createMediaStreamSource(stream).connect(node);node.connect(ctx.destination);
+}
+function closeMic(){if(node)node.onaudioprocess=null;if(rec)rec.remove();rec=null;if(stream)stream.getTracks().forEach(t=>t.stop());if(ctx)ctx.close();stream=ctx=node=null}
+
+const colorsIn=t=>(t||'').split(' ').filter(w=>Object.hasOwn(C,w));
+/* partial: a guess while you speak, trusted once it appears twice running */
+function partial(text){
+ const g=game;if(!g||!g.open||g.flushing)return;
+ const c=colorsIn(text)[0];
+ if(c&&c===g.guess)answer(c);g.guess=c;
+}
+/* final: the finished text; after a flush it belongs to the word that just left */
+function final(text){
+ const g=game;if(!g)return;
+ const c=colorsIn(text)[0];
+ if(g.flushing){g.flushing=false;const last=g.trials[g.trials.length-1];if(c&&last&&last.said===null)mark(last,c)}
+ else if(c&&g.open)answer(c);
+}
+function mark(t,c){t.said=c;t.ok=c===t.ink;t.ms=Math.round(performance.now()-t.t);$('heard').textContent=`${t.ok?'✓':'✗'} heard ${c}`}
+function answer(c){
+ const g=game;if(!g||!g.open)return;
+ const last=g.trials[g.trials.length-1];
+ if(last&&last.said===null&&c===last.ink&&c!==g.cur.ink&&performance.now()-g.cur.t<700){mark(last,c);return}
+ mark(g.cur,c);close();
+}
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function later(fn,ms){const g=game;return setTimeout(()=>{if(game===g)fn()},ms)}
+function next(){
+ const g=game;
+ if(g.trials.length>=ROUND)return end();
+ const prev=g.cur;let ink,word;
+ do{ink=pick(COLORS)}while(prev&&ink===prev.ink);
+ do{word=pick(COLORS)}while(word===ink);
+ g.cur={ink,word,said:null,ok:false,ms:0,t:performance.now()};g.open=true;g.guess=null;
+ $('word').textContent=word.toUpperCase();$('word').style.color=C[ink];
+ $('msg').textContent=`Word ${g.trials.length+1} of ${ROUND}`;
+ g.to=later(close,speed);
+}
+function close(){
+ const g=game;if(!g||!g.open)return;g.open=false;clearTimeout(g.to);g.trials.push(g.cur);
+ $('word').textContent='';
+ /* finish off this word's audio so nothing carries into the next one */
+ g.flushing=true;rec.retrieveFinalResult();
+ later(next,350);
+}
+function end(){
+ const tr=game.trials;game=null;closeMic();
+ const ok=tr.filter(t=>t.ok),missed=tr.filter(t=>t.said===null).length;
+ $('word').textContent=tr.length?`${ok.length}/${tr.length}`:'';$('word').style.color='#2a2140';
+ $('msg').textContent=`${missed} not heard · ${tr.length-ok.length-missed} wrong`+(ok.length?` · ${(ok.reduce((a,t)=>a+t.ms,0)/ok.length/1000).toFixed(1)}s response`:'');
+ $('heard').textContent='';$('go').textContent='Play again';
+}
+async function start(){
+ $('go').disabled=true;$('word').textContent='';$('heard').textContent='';
+ try{await openMic()}catch(e){closeMic();$('msg').textContent='Microphone unavailable. Allow it in your browser settings, then try again.';$('go').disabled=false;return}
+ game={trials:[],cur:null,open:false,flushing:false};$('go').disabled=false;$('go').textContent='Stop';
+ $('msg').textContent='Get ready…';later(next,1500);
+}
+$('go').onclick=()=>{if(!model)load();else if(game){clearTimeout(game.to);end()}else start()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&game)end()});
+})();
+</script>
+</body>
+</html>
